@@ -29,9 +29,10 @@ async function fixture(t) {
     './trace-wps-open.cjs':{createWpsOpener:()=>({clean:async()=>{}})},
     './trace-wps.cjs':{
       ...require('../electron/trace-wps.cjs'),
-      createWpsMonitor({onState}){
+      createWpsMonitor({onState,cadEnabled}){
+        f.events.cadEnabled=cadEnabled;
         f.events.onState=onState;
-        return {probe:async()=>({paths:[]}),close(){},setEnabled:value=>states.push(value)};
+        return {probe:async()=>({paths:[]}),close(){},setEnabled:value=>states.push(value),setCadEnabled:value=>{f.events.cadEnabled=value;}};
       },
     },
   },f.globals);
@@ -165,4 +166,21 @@ test('快捷保存传递完整 64 位窗口句柄与有符号 32 位句柄，拒
     else assert.equal(result.ok,true);
   }
   assert.deepEqual(f.saves.map(s=>s.pill),[4294967306,-17]);
+});
+
+test('CAD 提示单独授权，默认关闭，写盘失败不启动探针，不改 Office 浮窗',async t=>{
+  const f=await fixture(t);
+  assert.equal(f.peek.status().cadHints,false);
+  assert.equal(f.events.cadEnabled,false);
+  f.events.persist=()=>{throw Error('写盘失败');};
+  assert.throws(()=>f.peek.setCadHints(true),/写盘/);
+  assert.equal(f.events.cadEnabled,false);
+  const saved=[];
+  f.events.persist=(...v)=>saved.push(v);
+  assert.equal(f.peek.setCadHints(true).cadHints,true);
+  assert.equal(f.events.cadEnabled,true);
+  assert.equal(f.peek.status().autoBadge,true);
+  assert.equal(f.peek.setCadHints(false).cadHints,false);
+  assert.equal(f.events.cadEnabled,false);
+  assert.deepEqual(saved,[['cadHints',true],['cadHints',false]]);
 });

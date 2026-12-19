@@ -136,7 +136,7 @@ internal static partial class WpsProbe
 
     static void WriteLine(object payload)
     {
-        string line = Json.Serialize(payload) + "\n";
+        string line; lock (WriteLock) line = Json.Serialize(payload) + "\n";
         byte[] bytes = new UTF8Encoding(false).GetBytes(line);
         lock (WriteLock)
         {
@@ -186,7 +186,10 @@ internal static partial class WpsProbe
         return list;
     }
 
+    static readonly object AliasGate = new object();
     static void ResolveAliases(string path, bool forceRefresh, out string unc, out string mapped)
+    { lock(AliasGate) ResolveAliasesLocked(path, forceRefresh, out unc, out mapped); }
+    static void ResolveAliasesLocked(string path, bool forceRefresh, out string unc, out string mapped)
     {
         unc = "";
         mapped = "";
@@ -233,7 +236,8 @@ internal static partial class WpsProbe
         }
     }
 
-    static string ProcessNameOf(uint pid)
+    static string ProcessNameOf(uint pid) { lock(PidCache) return LookupProcess(pid); }
+    static string LookupProcess(uint pid)
     {
         if (pid == 0) return "";
         long now=Stopwatch.GetTimestamp();
@@ -571,8 +575,77 @@ internal static partial class WpsProbe
         return sb.ToString();
     }
 
-    static int RunWatch(uint ownerPid)
+    // Separate STA so a busy CAD session cannot block the Office watcher.
+    // Read only the active document. Never instantiate CAD or infer a path from a title.
+    static object CadSample(IntPtr fg)
     {
+        var rect = ReadRect(fg);
+        object unavailable = new {type="cad",state="unknown",hwnd=fg.ToInt64(),rect=rect};
+        object app=null, doc=null, again=null;
+        try
+        {
+            bool busy;
+            var t = Type.GetTypeFromProgID("AutoCAD.Application", false);
+            if (t == null) return unavailable;
+            var clsid = t.GUID;
+            if (GetActiveObject(ref clsid,IntPtr.Zero,out app) != 0 || !MatchesWindow(app,fg)) return unavailable;
+            doc=ReadProp(app,"ActiveDocument",out busy);
+            if(doc==null) {
+                object docs=ReadProp(app,"Documents",out busy);
+                try {
+                    object count=ReadProp(docs,"Count",out busy);
+                    if(count!=null && Convert.ToInt32(count)==0)return new {type="cad",state="inactive"};
+                } finally {Release(docs);}
+                return unavailable;
+            }
+            string full=ReadProp(doc,"FullName",out busy) as string;
+            string name=ReadProp(doc,"Name",out busy) as string;
+            if(full==null || String.IsNullOrEmpty(name))return unavailable;
+            string file=AbsolutePath(full);
+            if(full.Length==0 && Regex.IsMatch(name,@"\.(dwg|dxf)$",RegexOptions.IgnoreCase))
+                return new {type="cad",state="untitled",name=Path.GetFileName(name),hwnd=fg.ToInt64(),rect=rect};
+            if(file.Length==0 || !String.Equals(Path.GetFileName(file),name,StringComparison.OrdinalIgnoreCase))return unavailable;
+            if(!Regex.IsMatch(file,@"\.(dwg|dxf)$",RegexOptions.IgnoreCase))return new {type="cad",state="inactive"};
+            object saved=ReadProp(doc,"Saved",out busy);
+            if(!(saved is bool))return unavailable;
+            string unc="",mapped="";
+            ResolveAliases(file,false,out unc,out mapped);
+            again=ReadProp(app,"ActiveDocument",out busy);
+            if(again==null || !String.Equals(ReadProp(again,"FullName",out busy) as string,full,StringComparison.OrdinalIgnoreCase)
+              || !saved.Equals(ReadProp(again,"Saved",out busy)) || !MatchesWindow(app,fg)) return unavailable;
+            return new { type="cad",state=(bool)saved?"ready":"dirty",path=file,unc=unc,mapped=mapped,
+                name=name,hwnd=fg.ToInt64(),rect=rect };
+        }
+        catch { return unavailable; }
+        finally { Release(again); Release(doc); Release(app); }
+    }
+
+    static void CadLoop()
+    {
+        bool active=false;
+        while (true) {
+            try {
+                IntPtr fg=GetForegroundWindow();
+                uint pid;
+                bool cad=GetWindowThreadProcessId(fg,out pid)!=0 && ProcessNameOf(pid)=="acad";
+                if(cad) {
+                    object sample=CadSample(fg);
+                    if(GetForegroundWindow()==fg) { WriteLine(sample); active=true; }
+                    else cad=false;
+                }
+                if(!cad && active) {WriteLine(new {type="cad",state="inactive"}); active=false;}
+            } catch (IOException) { return; }
+              catch { }
+            Thread.Sleep(active?480:600);
+        }
+    }
+
+    static int RunWatch(uint ownerPid,bool cad,bool office)
+    {
+        if(cad) {
+            var observer=new Thread(CadLoop); observer.IsBackground=true;
+            observer.SetApartmentState(ApartmentState.STA); observer.Start();
+        }
         var commands = new ConcurrentQueue<string>();
         var running = true;
         var reader = new Thread(() =>
@@ -629,8 +702,8 @@ internal static partial class WpsProbe
             IntPtr fg = GetForegroundWindow();
             bool isOffice, isWps, isSelf;
             string appName, rawTitle, fileName, stem;
-            ReadForeground(fg, ownerPid, out isOffice, out isWps, out isSelf, out appName, out rawTitle, out fileName, out stem);
-
+            if(office) ReadForeground(fg, ownerPid, out isOffice, out isWps, out isSelf, out appName, out rawTitle, out fileName, out stem);
+            else { isOffice=false; isSelf=false; rawTitle=""; }
             Snapshot current;
             if (!isOffice)
             {
@@ -770,12 +843,14 @@ internal static partial class WpsProbe
             WriteLine(CaptureOnce(0, "probe", ""));
             return 0;
         }
-        bool watch = false;
+        bool watch = false, cad = false, office = true;
         uint ownerPid = 0;
         string mapArg = null;
         for (int i = 0; i < args.Length; i++)
         {
             if (args[i] == "--watch") watch = true;
+            else if (args[i]=="--cad") cad=true;
+            else if (args[i]=="--no-office") office=false;
             else if (args[i] == "--owner-pid" && i + 1 < args.Length) uint.TryParse(args[++i], out ownerPid);
             else if (args[i] == "--map" && i + 1 < args.Length) mapArg = args[++i];
             else return 2;
@@ -799,7 +874,7 @@ internal static partial class WpsProbe
             });
             return 0;
         }
-        if (watch) return RunWatch(ownerPid);
+        if (watch) return RunWatch(ownerPid,cad,office);
         WriteLine(CaptureOnce(ownerPid, "probe", ""));
         return 0;
     }

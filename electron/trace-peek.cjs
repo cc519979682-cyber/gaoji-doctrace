@@ -8,6 +8,7 @@ const { openSheetWindow } = require('./trace-sheet-window.cjs');
 const { previewFamily } = require('./trace-preview.cjs');
 const { localWorkbookLimit } = require('./trace-ai-excel.cjs');
 const { createWpsOpener } = require('./trace-wps-open.cjs');
+const { createCadTracker } = require('./trace-cad.cjs');
 const { saveTarget } = require('./trace-quick-save.cjs');
 
 const SHORTCUT = 'Ctrl+Alt+H';
@@ -120,6 +121,7 @@ function createPeekController({
   void wpsOpener.clean().catch(() => {});
   const preload = path.join(__dirname, 'trace-peek-preload.cjs');
   let autoBadge = getSetting ? getSetting('peekAutoBadge', false) === true : false;
+  let cadHints = getSetting ? getSetting('cadHints', false) === true : false;
   let pillWin = null;
   let pillReady = null;
   let pillTicket = 0;
@@ -384,7 +386,48 @@ function createPeekController({
     void showPill(lastOffice, pulse);
   }
 
+  let cadWin=null,cadReady,cadTimer,cadTicket=0;
+  function hideCad(){
+    ++cadTicket;
+    clearTimeout(cadTimer);
+    if(cadWin && !cadWin.isDestroyed())cadWin.hide();
+  }
+  async function showCad(data,rect){
+    const ticket=++cadTicket;
+    if(!cadWin || cadWin.isDestroyed()){
+      cadWin=new BrowserWindow({
+        show:false,frame:false,thickFrame:false,focusable:false,alwaysOnTop:true,skipTaskbar:true,
+        resizable:false,movable:false,fullscreenable:false,hasShadow:true,backgroundColor:'#f9fcfb',
+        width:358,height:100,
+        webPreferences:{preload:path.join(__dirname,'trace-cad-preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false}
+      });
+      hardenWindow(cadWin);
+      cadWin.setIgnoreMouseEvents(true);
+      cadWin.setAlwaysOnTop(true,overlayLevel);
+      cadReady=loadPage(cadWin,'cad-tip.html');
+    }
+    await cadReady;
+    if(closing || ticket!==cadTicket || cadWin.isDestroyed())return;
+    const dip=toDipRect(rect);
+    if(!dip || dip.width<390 || dip.height<220)return;
+    const wa=screen.getDisplayMatching(dip).workArea;
+    const width=358,height=100;
+    cadWin.setBounds({width,height,
+      x:clamp(Math.round(dip.x+dip.width-width-26),wa.x+8,wa.x+wa.width-width-8),
+      y:clamp(Math.round(dip.y+dip.height-height-52),wa.y+8,wa.y+wa.height-height-8)});
+    roundWindow(cadWin,0,0,width,height,13);
+    cadWin.webContents.send('cad:version',{...data,action:shortcutRegistered && data.doc ? SHORTCUT+' 查看历史' : '托盘右键打开主窗口'});
+    cadWin.showInactive();
+    clearTimeout(cadTimer);
+    cadTimer=setTimeout(hideCad,3900);
+  }
+  const cad=createCadTracker({db:store,hide:hideCad,show:(data,rect)=>{
+    void showCad(data,rect).catch(()=>hideCad());
+  }});
+
   const wps = createWpsMonitor({
+    onCad: cad.sample,
+    cadEnabled: cadHints && !qa,
     enabled: autoBadge && !qa,
     onState: handleWpsState,
   });
@@ -416,6 +459,15 @@ function createPeekController({
   }
 
   async function identifyCurrent(preferRecent = false) {
+    const drawing=cad.history();
+    if(drawing){
+      hideCad();
+      if(drawing.id){
+        try{return decorateHistory({matched:true,autoEligible:false,...loadDocHistory(store,drawing.id),
+          rect:drawing.rect,source:'AutoCAD · 图纸历史'});}catch{}
+      }
+      return {matched:false,why:'当前图纸未匹配到历史，请搜索或选择文件。',docs:searchActiveDocs(store),rect:drawing.rect};
+    }
     const info = await wps.probe();
     const res = resolveProbe(store, info);
     if (res.matched) return decorateHistory(res);
@@ -671,6 +723,7 @@ function createPeekController({
 
   function onVaultChanged() {
     if (closing) return;
+    cad.changed();
     if (lastOffice) {
       try {
         const doc = activeDoc(store, lastOffice.docId);
@@ -707,9 +760,17 @@ function createPeekController({
     return status();
   }
 
+  function setCadHints(next) {
+    if (setSetting) setSetting('cadHints', !!next);
+    cadHints = !!next;
+    wps.setCadEnabled(cadHints && !qa);
+    if (!cadHints) cad.reset();
+    return status();
+  }
+
   function status() {
     return {
-      autoBadge,
+      autoBadge, cadHints,
       shortcut: SHORTCUT,
       shortcutRegistered,
       supported: process.platform === 'win32',
@@ -884,6 +945,7 @@ function createPeekController({
     onVaultChanged,
     status,
     setAutoBadge,
+    setCadHints,
     shutdown() {
       closing = true;
       ++viewerTicket;
@@ -891,10 +953,11 @@ function createPeekController({
       clearTimeout(blurTimer);
       clearTimeout(returnTimer);
       stopWorker();
+      cad.close();
       wps.close();
       try { if (shortcutRegistered) globalShortcut.unregister(SHORTCUT); } catch {}
       ipcMain.removeHandler('peek:op');
-      for (const w of [pillWin, paneWin, viewerWin]) {
+      for (const w of [pillWin, paneWin, viewerWin, cadWin]) {
         try { if (w && !w.isDestroyed()) w.destroy(); } catch {}
       }
       pillWin = null;

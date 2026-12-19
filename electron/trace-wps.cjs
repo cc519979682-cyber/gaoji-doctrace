@@ -196,6 +196,8 @@ function createWpsMonitor(options = {}) {
   const probeExe = options.probePath || defaultProbePath();
   const ownerPid = options.ownerPid || process.pid;
   const onState = typeof options.onState === 'function' ? options.onState : () => {};
+  const onCad = typeof options.onCad === 'function' ? options.onCad : null;
+  let cad = options.cadEnabled === true ? onCad : null;
   const supported = process.platform === 'win32';
   let enabled = options.enabled !== false;
   let closed = false;
@@ -238,6 +240,7 @@ function createWpsMonitor(options = {}) {
       item.resolve(msg);
       return;
     }
+    if (msg.type === 'cad' && !closed && cad) {restartDelay=1200; cad(msg);return;}
     if (msg.type === 'state' && !closed && enabled) {
       restartDelay = 1200;
       onState(msg);
@@ -245,8 +248,8 @@ function createWpsMonitor(options = {}) {
   }
 
   function startChild() {
-    if (closed || !enabled || !supported || child || !fs.existsSync(probeExe)) return;
-    const proc = spawn(probeExe, ['--watch', '--owner-pid', String(ownerPid)], {
+    if (closed || (!enabled && !cad) || !supported || child || !fs.existsSync(probeExe)) return;
+    const proc = spawn(probeExe, ['--watch', '--owner-pid', String(ownerPid), ...(cad ? ['--cad'] : []), ...(!enabled ? ['--no-office'] : [])], {
       stdio: ['pipe', 'pipe', 'ignore'],
       windowsHide: true,
     });
@@ -254,6 +257,7 @@ function createWpsMonitor(options = {}) {
     proc.stdout.setEncoding('utf8');
     let buffer = '';
     proc.stdout.on('data', chunk => {
+      if(child!==proc)return;
       buffer += chunk;
       let idx;
       while ((idx = buffer.indexOf('\n')) >= 0) {
@@ -266,8 +270,9 @@ function createWpsMonitor(options = {}) {
       if (child !== proc) return;
       child = null;
       failAllPending('wps-probe stopped');
-      if (!closed && enabled) {
-        onState({ foregroundOffice: false, foregroundWps: false, foregroundSelf: false, paths: [], rect: null, hwnd: 0 });
+      if (!closed && (enabled || cad)) {
+        cad?.({state:"inactive"});
+        if (enabled) onState({ foregroundOffice: false, foregroundWps: false, foregroundSelf: false, paths: [], rect: null, hwnd: 0 });
         clearTimeout(restartTimer);
         restartTimer = setTimeout(() => {
           restartTimer = null;
@@ -276,6 +281,7 @@ function createWpsMonitor(options = {}) {
         restartDelay = Math.min(restartDelay * 2, 15000);
       }
     };
+    proc.stdin.on('error',()=>{});
     proc.once('error', onDone);
     proc.once('exit', onDone);
   }
@@ -335,23 +341,32 @@ function createWpsMonitor(options = {}) {
     return { paths: [{ path: file, unc: '', mapped: '', active: false }], failed: !!res.failed };
   }
 
-  function setEnabled(next) {
-    const flag = !!next;
-    if (flag === enabled) return;
-    enabled = flag;
-    if (enabled && !closed) startChild();
-    else {
-      stopChild();
-      onState({ foregroundOffice: false, foregroundWps: false, foregroundSelf: false, paths: [], rect: null, hwnd: 0 });
-    }
+  function restartWatch() {
+    stopChild();
+    if ((enabled || cad) && !closed && !options.mockProbe) startChild();
   }
 
-  if (enabled && !options.mockProbe) startChild();
+  function setEnabled(next) {
+    if (enabled === !!next || closed) return;
+    enabled = !!next;
+    restartWatch();
+    if (!enabled) onState({ foregroundOffice: false, foregroundWps: false, foregroundSelf: false, paths: [], rect: null, hwnd: 0 });
+  }
+
+  function setCadEnabled(next) {
+    const handler = next === true ? onCad : null;
+    if (cad === handler || closed) return;
+    cad = handler;
+    restartWatch();
+  }
+
+  if ((enabled || cad) && !options.mockProbe) startChild();
 
   return {
     probe,
     mapPath,
     setEnabled,
+    setCadEnabled,
     isEnabled: () => enabled,
     close() {
       closed = true;

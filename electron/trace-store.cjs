@@ -409,6 +409,12 @@ class TraceStore {
   async restore(ref,dest) {
     const f=await this.resolve(ref,false);
     if(!validName(dest)||ext(dest)!==ext(f.name)||this.protects(dest))throw Error('请选择历史库以外的新文件名，保留原扩展名 '+ext(f.name));
+    if(/\.(dwg|dxf)$/i.test(f.name)) {
+      // Even if the working drawing has gone missing, "Save a copy" must not recreate it.
+      const resolved=path.join(await fsp.realpath(path.dirname(dest)),path.basename(dest));
+      if([dest,resolved].some(p=>this.get('SELECT 1 FROM docs WHERE key=?',keyOf(p))))
+        throw Error('该位置是已收录图纸的原路径，未覆盖。请另取文件名。');
+    }
     await this.publishCopy(f,dest);
   }
   async publishCopy(snapshot,dest,check=()=>{}) {

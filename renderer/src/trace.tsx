@@ -17,7 +17,7 @@ type Mail={exactMailCount:number,md5:string|null,lastReceived:number|null,id:num
 type HashIndex={total:number,pending:number,running:boolean}
 type HashHit={type:'version'|'mail',id:number,doc:number|null,seq:number|null,latestSeq:number|null,name:string,path:string,mtime:number,saved:number,size:number,deletedAt:number|null,samePath:boolean}
 type HashResult={md5:string,sha?:string,name?:string,path?:string,size?:number,mtime?:number,ms:number,hits:HashHit[],pending:number}
-type PeekState={autoBadge:boolean,shortcut:string,shortcutRegistered:boolean,supported:boolean}
+type PeekState={autoBadge:boolean,cadHints:boolean,shortcut:string,shortcutRegistered:boolean,supported:boolean}
 type Model={audit?:Audit,hashIndex?:HashIndex,dir:string,bytes:number,docs:Doc[],roots:Source[],mail:Mail[],problems:{name:string,error:string}[]}
 const bridge=(window as any).trace
 const ask=async(cmd:string,arg?:any)=>{
@@ -34,6 +34,9 @@ function when(t:number,full=false){
 }
 const space=(n:number)=>n>=1024**3?(n/1024**3).toFixed(2)+' GB':n>=1024**2?(n/1024**2).toFixed(1)+' MB':Math.ceil(n/1024)+' KB'
 const vref=(id:number)=>({type:'version',id})
+const drawing=(name:string)=>/\.(dwg|dxf)$/i.test(name)
+const drawingSize=(n:number)=>n<1024?n+' B':n<1024**2?(n/1024).toFixed(1)+' KB':(n/1024**2).toFixed(2)+' MB'
+const exactSize=(n:number)=>n.toLocaleString('zh-CN')+' 字节'
 const fileName=(p:string)=>p.split(/[\\/]/).pop()||p
 const categories=[
   {id:'word',title:'Word',extensions:'doc docx docm dot dotx dotm'},
@@ -129,8 +132,29 @@ function DeletedInfo({doc,versions,act,busy,target}){
   </section>
 }
 
+function DrawingFile({doc}:{doc:Doc}){
+  const [info,setInfo]=useState<{mtime:number,size:number}|null>()
+  const [tick,setTick]=useState(0)
+  useEffect(()=>{
+    let alive=true
+    setInfo(undefined)
+    if(doc.canRollback)ask('drawingStat',doc.id).then(value=>{if(alive)setInfo(value)}).catch(()=>{if(alive)setInfo(null)})
+    return ()=>{alive=false}
+  },[doc.id,doc.canRollback,doc.mtime,doc.latest,tick])
+  return <div className="drawing-file">
+    <b>当前文件</b>
+    {!doc.canRollback?'未监控，保留已有记录':info===undefined?'正在读取文件信息…':info?
+      <><span>修改于 <time>{when(info.mtime,true)}</time></span><span title={exactSize(info.size)}>{drawingSize(info.size)}</span></>:
+      '原路径暂不可用，仍可另存历史副本'}
+    {doc.canRollback&&<button className="minor" title="刷新当前文件信息" aria-label="刷新当前文件信息" onClick={()=>setTick(n=>n+1)}><RefreshCw/></button>}
+  </div>
+}
 function Versions({doc,versions,act,busy,target,aiEnabled,others}){
   useEffect(()=>()=>closeVersionMenu(),[doc.id])
+  const isDrawing=drawing(originalName(doc))
+  const [ascending,setAscending]=useState(false)
+  // Only change the presentation order. Keep the canonical seq, id and head from SQLite.
+  const shown:Ver[]=isDrawing&&ascending?[...versions].reverse():versions
   const restore=(v:Ver)=>act('rollback',{doc:doc.id,id:v.id,head:versions[0]?.id})
   function menu(e:React.MouseEvent,v:Ver,i:number,tagsOnly=false) {
     e.preventDefault()
@@ -139,7 +163,8 @@ function Versions({doc,versions,act,busy,target,aiEnabled,others}){
     versionMenu({
       event:e,version:v,current:!i,tagsOnly,
       tag:(label,add)=>act('tag',{doc:doc.id,id:v.id,label,add}),
-      restore:i>0&&doc.canRollback?()=>restore(v):undefined,
+      restore:!drawing(v.name)&&i>0&&doc.canRollback?()=>restore(v):undefined,
+      note:drawing(v.name)?()=>act('note',v):undefined,
       copy:()=>act('restore',vref(v.id)),
       compare:base&&pairAllowed(base.name,latest.name)?()=>act('compare',[vref(base.id),vref(latest.id)]):undefined,
     })
@@ -148,7 +173,7 @@ function Versions({doc,versions,act,busy,target,aiEnabled,others}){
   const [base,setBase]=useState(target||0)
   const [other,setOther]=useState(0)
   const [expanded,setExpanded]=useState(historyBatch)
-  const targetIndex=target?versions.findIndex(v=>v.id===target):-1
+  const targetIndex=target?shown.findIndex(v=>v.id===target):-1
   const limit=Math.max(expanded,targetIndex+1)
   const focused=useRef<HTMLDivElement>(null)
   useEffect(()=>{if(targetIndex>=0)focused.current?.scrollIntoView({block:'center'})},[target,targetIndex])
@@ -185,28 +210,43 @@ function Versions({doc,versions,act,busy,target,aiEnabled,others}){
           <button className="minor" disabled={busy} onClick={()=>act('dismissMove',m)}>分开保留</button></div>
       </div>)}
       {deleted&&<DeletedInfo doc={doc} versions={versions} act={act} busy={busy} target={target}/>}
+      {isDrawing&&doc.path&&!deleted&&<DrawingFile doc={doc}/>}
       <SameFiles others={others} choose={id=>act('doc',id)}/>
       {left&&right&&<div className="pair">{select(left,setBase,candidates,'基准版本')}<ArrowRight/>{select(right,setOther,comparable,'目标版本')}
         <button className="primary" disabled={left.id===right.id} onClick={()=>act('compare',[vref(left.id),vref(right.id)])}><GitCompareArrows/>比较</button></div>}
     </div>
-    <div className="timeline">
-      {versions.slice(0,limit).map((v,i)=><div key={v.id} data-seq={v.seq} onContextMenu={e=>menu(e,v,i)} ref={i===targetIndex?focused:null} className={'version '+(i?'':'current')+(i===targetIndex?' focused':'')}>
+    <div className={isDrawing?'timeline drawing-history':'timeline'}>
+      {isDrawing&&<div className="drawing-order">
+        <b>图纸历史</b><span>最新留版仅指最后一次收录</span>
+        {versions.length>1&&<button onClick={()=>{setAscending(!ascending);setExpanded(historyBatch)}}><ArrowDownWideNarrow/>{ascending?'最早优先':'最新优先'}</button>}
+      </div>}
+      {shown.slice(0,limit).map((v,index)=>{
+        const i=ascending&&isDrawing?versions.length-1-index:index
+        const cad=drawing(v.name)
+        const latest=cad?v.id===doc.latest:i===0
+        return <div key={v.id} data-seq={v.seq} onContextMenu={e=>menu(e,v,i)} ref={index===targetIndex?focused:null} className={'version '+(latest?'current':'')+(index===targetIndex?' focused':'')}>
+        {cad?<div className="row drawing-head">
+          <strong>V{v.seq}</strong>{latest&&<span className="badge">最新留版</span>}
+          <time title={'留版时间 · 文件修改于 '+when(v.mtime,true)}>留版于 {when(v.saved,true)}</time>
+          <small title={exactSize(v.size)}>{drawingSize(v.size)}</small></div>:<>
         <span className="dot"/><div className="row"><strong>V{v.seq}</strong>{!i&&<span className="badge">{doc.path?'最近留存':'末稿'}</span>}<time title="文件修改时间">{when(v.mtime,true)}</time><small>{space(v.size)}</small></div>
+        </>}
         {!!v.labels?.length&&<div className="version-tags">{v.labels.map((label:string)=><span key={label}>{label}</span>)}</div>}
         {v.note&&<h4>{v.note}</h4>}{!doc.path&&<p>{v.name}</p>}
-        <p>{v.summary}</p>
+        {!cad&&<p>{v.summary}</p>}
         <div className="links">
           <button onClick={e=>menu(e,v,i,true)} disabled={busy}><Tag/>标记版本</button>
-          {i>0&&doc.canRollback&&<button onClick={()=>restore(v)} disabled={busy}><RotateCcw/>恢复到这一版</button>}
+          {!cad&&i>0&&doc.canRollback&&<button onClick={()=>restore(v)} disabled={busy}><RotateCcw/>恢复到这一版</button>}
           <button onClick={()=>act('note',v)}><Tag/>{v.note?'编辑备注':'添加备注'}</button>
-          {aiEnabled&&<button onClick={()=>act('ai',{...vref(v.id),doc:doc.id,name:v.name,seq:v.seq,note:v.note})}><Sparkles/>AI 版本备注</button>}
-          <button onClick={()=>act('restore',vref(v.id))}><Copy/>另存副本</button>
+          {aiEnabled&&!cad&&<button onClick={()=>act('ai',{...vref(v.id),doc:doc.id,name:v.name,seq:v.seq,note:v.note})}><Sparkles/>AI 版本备注</button>}
+          <button className={cad?'drawing-copy':undefined} title={cad?'另存为新文件，不覆盖原图或已有文件':undefined} onClick={()=>act('restore',vref(v.id))}><Copy/>另存副本</button>
           <button title={v.md5||'查找相同文件'} onClick={()=>act('quick',{ref:vref(v.id)})}><Hash/>MD5 快查</button>
           {compareFamily(v.name)&&<button onClick={()=>act('localCompare',{type:'version',id:v.id,name:v.name,seq:v.seq})}><GitCompareArrows/>与外部文件比较</button>}
           {i>0&&pairAllowed(v.name,versions[0].name)&&<button onClick={()=>act('compare',[vref(v.id),vref(versions[0].id)])}><GitCompareArrows/>与最近一版比较</button>}
         </div>
-      </div>)}
+      </div>})}
       {versions.length>limit&&<button onClick={()=>setExpanded(limit+historyBatch)}>查看更多版本（还剩 {versions.length-limit} 个）<ChevronDown/></button>}
+      {isDrawing&&<div className="drawing-safe"><ShieldCheck/>另存副本不会覆盖原图或已有文件</div>}
       {!deleted&&versions.length===1&&doc.path&&<div className="tip">这份工作稿已经留存。继续在原文件中修改并保存，下一版会出现在这里。</div>}
     </div>
   </div>
@@ -384,6 +424,9 @@ function Sources({data,act,pin,peekState,picker,aiSettings}){
       <div className="spread"><h3>本机历史库　{space(data.bytes)}</h3><button className="minor" onClick={()=>act('folder')}>查看目录<FolderOpen/></button></div>
       <p className="path">{data.dir}</p><p>已收录 {data.docs.length} 份文档、{data.mail.length} 份来稿。版本按内容去重，保留完整文件，不自动清理。请留意本机可用空间，定期备份历史库。</p><p>自动核对会查找完全相同的文件，并提取 64 MiB 以内、结构可解析的 DOCX 文字来判断相似度。手动比对支持两份 Excel、两份 Word 或两份 PDF。</p>
       <AuditBox status={data.audit} run={cmd=>act(cmd)} open={item=>item.doc?act('hashTarget',item):act('mail',item.id)}/>
+    </section>
+    <section><div className="spread"><h3>AutoCAD 图纸版本提示</h3><button role="switch" aria-label="AutoCAD 图纸版本提示" aria-checked={!!peekState?.cadHints} disabled={!peekState?.supported} className={'switch '+(peekState?.cadHints?'on':'')} onClick={()=>act('cadToggle',!peekState?.cadHints)}><span/></button></div>
+      <p>开启后，打开或切换 DWG、DXF 时在右下角短暂提示版本。稿迹在本机读取活动图纸的路径和保存状态，仅对已收录且仍在监控的图纸核对文件内容。不会自动添加监控。</p>
     </section>
     <section><div className="spread"><h3>WPS / Office 文档历史浮窗</h3><button role="switch" aria-label="打开已收录文档时显示悬浮入口" aria-checked={!!peekState?.autoBadge} className={'switch '+(peekState?.autoBadge?'on':'')} onClick={()=>act('peekToggleAuto',!peekState?.autoBadge)}><span/></button></div>
     <p>打开已收录的工作稿后，点右下角「存一版」保存当前文件并留下历史，右键保存后可写备注。只有确认当前文件可编辑时才显示保存按钮。点「历史」或按 {peekState?.shortcut||'Ctrl+Alt+H'} 可查看旧版{peekState&&!peekState.shortcutRegistered?'（快捷键可能被其他软件占用，仍可从浮标或托盘打开）':''}。</p>
@@ -581,7 +624,7 @@ function App(){
         if(bad)flash('有 '+(out.length-ids.length)+' 份未处理。'+bad.error,0,true)
         else if(ids.length>1)flash('已核对 '+ids.length+' 份来稿')
       } else if(cmd==='togglePin')setPin(await ask(cmd,arg))
-      else if(cmd==='peekToggleAuto')setPeekState(await ask(cmd,arg))
+      else if(cmd==='peekToggleAuto'||cmd==='cadToggle')setPeekState(await ask(cmd,arg))
       else if(cmd==='peekOpen'){await ask(cmd);return}
       else {
         const result=await ask(cmd,arg)
@@ -702,7 +745,7 @@ function App(){
     {currentAI&&aiState&&<AIDialog key={currentAI.type+currentAI.id} target={currentAI} state={aiState} docs={data.docs} ask={ask} onDismiss={()=>setAITarget(null)}
       onSaved={()=>{setAITarget(null);setNoteRefresh(n=>n+1);void reload();flash('已保存版本备注')}}/>}
     {localTarget&&<LocalCompare target={localTarget} docs={data.docs} ask={ask} paths={bridge.paths} compareFamily={compareFamily} when={when} onDismiss={()=>setLocalTarget(null)}/>}
-    {modal&&<div className="veil"><form onSubmit={e=>{e.preventDefault();act('approve')}}><h2>{modal.type==='note'?'版本备注':modal.type==='stop'?'停止监控这个位置？':'整理为同一份文档'}</h2>
+    {modal&&<div className="veil"><form onSubmit={e=>{e.preventDefault();act('approve')}}><h2>{modal.type==='note'?(drawing(modal.arg.name)?'V'+modal.arg.seq+' 版本备注':'版本备注'):modal.type==='stop'?'停止监控这个位置？':'整理为同一份文档'}</h2>
       {modal.type==='group'&&<><p>以下 {modal.arg.length} 份稿件按修改时间从早到晚编号。相邻的完全重复文件只记录一次，日期不代表正式状态。</p><div className="chosen">{modal.arg.map(p=><div title={p} key={p}>{fileName(p)}</div>)}</div></>}
       {modal.type!=='stop'?<input value={text} autoFocus maxLength={80} placeholder={modal.type==='note'?'例如  已发监理，等待回复':'这组文档的名称'} onChange={e=>setText(e.target.value)}/>:<><p>{modal.arg.path}</p><p>已保存的版本会保留。停止后这个位置的新修改不再记录。</p></>}
       <div className="row"><button type="button" onClick={()=>setModal(null)}>取消</button><button className="primary" disabled={busy}>{modal.type==='stop'?'停止监控':modal.type==='group'?'确认整理':'保存'}</button></div>

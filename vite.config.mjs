@@ -58,6 +58,7 @@ export default defineConfig({
         sheet: resolve(__dirname, 'renderer/sheet.html'),
         render: resolve(__dirname, 'renderer/render.html'),
         peek: resolve(__dirname, 'renderer/peek.html'),
+        cadTip: resolve(__dirname, 'renderer/cad-tip.html'),
         peekPill: resolve(__dirname, 'renderer/peek-pill.html'),
         peekViewer: resolve(__dirname, 'renderer/peek-viewer.html'),
       },

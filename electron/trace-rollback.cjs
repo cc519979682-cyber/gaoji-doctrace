@@ -52,6 +52,7 @@ function rollbackInfo(db,ref,owner) {
     "(SELECT 1 FROM deletions WHERE doc=d.id AND resolvedAt IS NULL)",ref.doc);
   if(!d || !owner(d.path) || !path.isAbsolute(d.path) || d.key!==keyOf(d.path) || db.protects(d.path))
     throw Error('只可恢复正在监控的工作稿。原件缺失时请去「已删除文件」。');
+  if(/\.(dwg|dxf)$/i.test(d.path))throw Error('图纸请另存副本，不可覆盖当前文件。');
   const head=db.latest(d.id);
   const v=db.get('SELECT id,seq,sha,name FROM versions WHERE doc=? AND id=?',d.id,ref.id);
   if(!v || head?.id!==ref.head || v.seq>=head.seq || !d.stamp ||

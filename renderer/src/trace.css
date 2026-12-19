@@ -181,4 +181,21 @@ aside button.storage b{padding:0;background:transparent;color:inherit}
 .vault-audit button{font-size:13px;padding:6px 11px}
 .vault-audit button.minor{display:flex;justify-content:flex-start;white-space:normal;text-align:left;overflow-wrap:anywhere}
 .vault-audit progress{accent-color:var(--accent);width:100%;height:7px}
+.drawing-file,.drawing-order,.drawing-safe{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;font-size:13px;color:#556d67}
+.drawing-file{background:#f2f6f5;margin-top:14px;padding:8px 12px;border-radius:9px;font-variant-numeric:tabular-nums}
+.drawing-file b,.drawing-order b{color:#25423c}
+.drawing-file button,.drawing-order button{margin-left:auto}
+.drawing-order{margin-bottom:15px}
+.drawing-order b{font-size:16px}
+.drawing-order button{font-size:13px;padding:5px 10px}
+.drawing-history .version{margin-bottom:13px;border:1px solid #dae4df;border-radius:12px;padding:16px 19px 12px;box-shadow:0 2px 5px #15362905}
+.drawing-history .version.current{border-color:#9acbbc;box-shadow:inset 4px 0 var(--accent)}
+.drawing-history .version.focused::before{inset:0}
+.drawing-head strong{font-size:21px}.current .drawing-head strong{color:var(--accent)}
+.drawing-head time,.drawing-head small{font-variant-numeric:tabular-nums;font-size:13px;color:#506862}
+.drawing-history .version h4{font-size:15px;font-weight:500;color:#223e37;margin-top:10px}
+.drawing-history .version .links{border-top:1px solid #ebf0ee;margin:12px 0 0;padding-top:10px;gap:5px 9px}
+.drawing-history .links button{font-size:13px}
+.drawing-history .links .drawing-copy{margin-left:auto;order:1;border:1px solid #c5d9d2;padding:5px 10px}
+.drawing-safe{font-size:12px;gap:6px;margin-top:15px}.drawing-safe svg.lucide{width:15px;height:15px}
 @media(max-width:1130px){.list-controls .rowcaption{padding-inline:3px}.listitem{scroll-margin-top:123px}.history-filters{gap:5px;padding:0}.doc-tools .minor{padding-inline:4px}}

@@ -48,6 +48,7 @@ const el = (tag: string, css = '', text = '') => {
 
 const PREVIEW_LIMIT = 48 * 1024 * 1024;
 const PREVIEW_EXT = /\.(?:docx|docm|xlsx|xlsm)$/i;
+const DRAWING_EXT = /\.(dwg|dxf)$/i;
 const WPS_EXT = /\.(?:doc[xm]?|xls[xmb]?|ppt[xm]?)$/i;
 const WPS_HINT = '双击版本，用 WPS 只读打开';
 const COMPARE_EXT = /\.(?:xlsx?|xlsm|xlsb|xltx?|xltm|docx?|docm|dotx?|dotm|pdf)$/i;
@@ -169,7 +170,9 @@ function selectVersion(i: number, keepNote = false) {
 
   const pair = canCompare ? `对比 V${(i === 0 ? versions[1] : v).seq} 与 V${last.seq}` : '';
   let tip: string;
-  if (WPS_EXT.test(name)) {
+  if (DRAWING_EXT.test(name)) {
+    tip = '图纸按留版顺序编号 · 右键写备注，另存副本不覆盖原图';
+  } else if (WPS_EXT.test(name)) {
     tip = '双击用 WPS 只读打开 · 右键标记' + (versions.length>1?'或恢复':'');
     if (PREVIEW_EXT.test(name) && v.size > PREVIEW_LIMIT) tip += '  ·  超过 48 MiB，无法快速预览';
     else if (pair) tip += '  ·  ' + pair;
@@ -202,7 +205,7 @@ function openMenu(e: MouseEvent, i: number) {
         if (same()) showToast('V' + v.seq + (add ? ' 已标记「' : ' 已移除「') + label + '」', true);
       } finally { busy = false; }
     },
-    restore: i > 0 && page.canRollback ? async () => {
+    restore: i > 0 && page.canRollback && !DRAWING_EXT.test(v.name) ? async () => {
       if (!same() || busy) return;
       busy = true;
       try {
@@ -231,13 +234,17 @@ function renderVersions(keepNote = false) {
     const row = el('button', 'record') as HTMLButtonElement;
     row.type = 'button';
     row.dataset.seq = String(v.seq);
-    row.title = `V${v.seq}  ${new Date(v.mtime).toLocaleString('zh-CN')}${v.note ? '\n备注：' + v.note : ''}${v.summary ? '\n' + v.summary : ''}`;
+    const drawing = DRAWING_EXT.test(v.name || page.doc.name);
+    const shownTime = drawing ? v.saved : v.mtime;
+    row.title = 'V' + v.seq + '  ' + new Date(shownTime).toLocaleString('zh-CN') +
+      (drawing ? ' · ' + v.size.toLocaleString('zh-CN') + ' 字节' : '') +
+      (v.note ? '\n备注：' + v.note : '') + (v.summary ? '\n' + v.summary : '');
     const useWps = WPS_EXT.test(v.name || page.doc.name);
-    row.title += '\n右键标记版本' + (i && page.canRollback ? '、恢复或另存副本' : '或另存副本');
+    row.title += '\n右键标记版本' + (i && page.canRollback && !drawing ? '、恢复或另存副本' : '或另存副本');
     row.setAttribute('aria-haspopup', 'dialog');
     if (useWps) row.title = WPS_HINT + '\n' + row.title;
     const info = el('span', 'meta');
-    info.append(el('span', 'time', formatTime(v.mtime)));
+    info.append(el('span', 'time', formatTime(shownTime) + (drawing ? ' · ' + (v.size >= 1048576 ? (v.size/1048576).toFixed(2)+' MB' : (v.size/1024).toFixed(1)+' KB') : '')));
     if (v.labels?.length) {
       const tags = el('span', 'version-labels', v.labels.join(' · '));
       row.title += '\n标记 ' + v.labels.join('、');
@@ -246,11 +253,11 @@ function renderVersions(keepNote = false) {
     if (v.summary.startsWith('从 V') && v.summary.includes('已保留')) info.append(el('span', 'recovered', v.summary));
     if (v.note) info.append(el('span', 'note', v.note));
     row.append(el('span', 'pin'), info);
-    if (!i) row.append(el('em', '', '最近留存'));
+    if (!i) row.append(el('em', '', drawing ? '最新留版' : '最近留存'));
     row.append(el('span', 'seq', 'V' + v.seq));
     row.addEventListener('click', () => selectVersion(i));
     row.addEventListener('contextmenu', e => openMenu(e, i));
-    row.addEventListener('dblclick', () => void (useWps ? openWps(v) : triggerPreview()));
+    if (!drawing) row.addEventListener('dblclick', () => void (useWps ? openWps(v) : triggerPreview()));
     rows.append(row);
   }
   const expandBtn = $('expand') as HTMLButtonElement;
@@ -271,7 +278,7 @@ function showHistory(value: HistoryPayload, preserveSelection = false) {
   page = value;
   if (previousIndex < 0) {
     expanded = false;
-    selected = value.versions.length > 1 ? 1 : 0;
+    selected = value.versions.length > 1 && !DRAWING_EXT.test(doc.name) ? 1 : 0;
   } else {
     selected = previousIndex;
     if (selected >= 4) expanded = true;

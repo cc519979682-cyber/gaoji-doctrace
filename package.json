@@ -1,7 +1,7 @@
 {
   "name": "doctrace",
   "productName": "稿迹",
-  "version": "0.10.1",
+  "version": "0.10.3",
   "description": "Windows 本地文件版本记录、来稿核对与 WPS / Office 浮窗",
   "main": "electron/main.cjs",
   "private": true,
@@ -50,7 +50,7 @@
     "appId": "cn.doctrace.community.desktop",
     "productName": "稿迹",
     "directories": {
-      "output": "release/0.10.1"
+      "output": "release/0.10.3"
     },
     "files": [
       "dist/**",
@@ -63,7 +63,11 @@
       "build/trace.png",
       "LICENSE",
       "THIRD_PARTY.md",
-      "PRIVACY.md"
+      "PRIVACY.md",
+      "!node_modules/tesseract.js/{docs,scripts,dist}/**/*",
+      "!node_modules/{isarray/test.js,readable-stream/doc/**/*}",
+      "!node_modules/**/{*.map,*.yml,*.tsbuildinfo,*.coffee,*.eslintrc,*.eslintrc.*,*.travis.yml,*.npmignore,.gitkeep,*.test.js,*.spec.js,SECURITY.md,History.md,CHANGES.md,sponsors.md,CONTRIBUTING.md,GOVERNANCE.md,ChangeLog.md,README.en.md}",
+      "!node_modules/**/{example,examples,test,tests,docs}/**/*"
     ],
     "asarUnpack": [
       "node_modules/tesseract.js/**",

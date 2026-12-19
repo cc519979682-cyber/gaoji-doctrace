@@ -212,6 +212,14 @@ function createDesktop(openCompare, options={}) {
       case 'audit': return audit();
       case 'cancelAudit': return auditChild?finishAudit({phase:'cancelled'}):auditState;
       case 'versions': return store.versions(arg);
+      case 'drawingStat': {
+        // Only read the selected, still-monitored file's metadata. No path from the renderer.
+        if(!Number.isSafeInteger(arg))return null;
+        const d=store.get('SELECT path FROM docs WHERE id=?',arg);
+        if(!d?.path||!/\.(dwg|dxf)$/i.test(d.path)||!svc.canRollback(d.path))return null;
+        const info=await fs.promises.lstat(d.path).catch(()=>null);
+        return info?.isFile()?{mtime:info.mtimeMs,size:info.size}:null;
+      }
       case 'hashLookup':{
         if(!arg || !Object.keys(arg).length) {
           const selection=await dialog.showOpenDialog(win,{title:'选择文件进行 MD5 快查，不会收录文件',properties:['openFile']});
@@ -297,6 +305,7 @@ function createDesktop(openCompare, options={}) {
       }
       case 'peekState': return peek.status();
       case 'peekToggleAuto': return peek.setAutoBadge(!!arg);
+      case 'cadToggle': return peek.setCadHints(arg === true);
       case 'peekOpen': await peek.open({preferRecent:true}); return true;
       case 'quit': app.quit();return;
       default:throw Error('不支持此操作');
