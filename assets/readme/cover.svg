@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="298" viewBox="0 0 1280 298" role="img" aria-labelledby="title desc">
+  <title id="title">稿迹 DocTrace</title>
+  <desc id="desc">找回旧稿，看清改动。叠放的文档记录着删改和新增的内容，金色时钟指向历史版本。</desc>
+  <defs>
+    <linearGradient id="cover" x2=".99" y2=".16">
+      <stop stop-color="#092e30"/><stop offset=".56" stop-color="#0c4842"/><stop offset="1" stop-color="#06675d"/>
+    </linearGradient>
+    <radialGradient id="aura">
+      <stop stop-color="#37e4ae" stop-opacity=".42"/><stop offset="1" stop-color="#37e4ae" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ink" x2=".1" y2="1">
+      <stop stop-color="#ffffff"/><stop offset="1" stop-color="#e1f7ef"/>
+    </linearGradient>
+    <linearGradient id="gold" x2=".18" y2="1">
+      <stop stop-color="#ffe0a0"/><stop offset="1" stop-color="#ffb84e"/>
+    </linearGradient>
+    <pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.2" fill="#b9f9e8" opacity=".21"/>
+    </pattern>
+    <linearGradient id="fade"><stop stop-color="white" stop-opacity="0"/><stop offset=".38" stop-color="white"/></linearGradient>
+    <mask id="soft"><rect x="508" width="772" height="298" fill="url(#fade)"/></mask>
+    <clipPath id="rounded"><rect width="1280" height="298" rx="24"/></clipPath>
+  </defs>
+  <g clip-path="url(#rounded)">
+    <rect width="1280" height="298" fill="url(#cover)"/>
+    <ellipse cx="976" cy="154" rx="364" ry="257" fill="url(#aura)"/>
+    <rect x="508" width="772" height="298" fill="url(#grid)" mask="url(#soft)"/>
+    <g fill="none" stroke="#a1f0cf" stroke-width="1.5" opacity=".26" transform="rotate(-17 983 160)">
+      <ellipse cx="983" cy="160" rx="296" ry="130"/>
+      <ellipse cx="983" cy="160" rx="355" ry="170"/>
+      <ellipse cx="983" cy="160" rx="420" ry="213"/>
+    </g>
+    <g transform="translate(73 64) scale(1.56)">
+      <rect x=".5" y=".5" width="63" height="63" rx="14.5" fill="#0a776b" stroke="#7cdfc4" stroke-width="1.2"/>
+      <path d="M15 46a5 5 0 0 1-5-5V16a6 6 0 0 1 6-6h24a5 5 0 0 1 5 5H22a7 7 0 0 0-7 7Z" fill="#99e0ce"/>
+      <rect x="18" y="18" width="36" height="37" rx="5.5" fill="#fff"/>
+      <g stroke="#086b60" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M27.7 43.4A11.25 11.25 0 1 0 26 31" stroke-width="3.8"/>
+        <path d="M35.8 30.8v5.7l4.2 2.6" stroke-width="3"/>
+      </g>
+      <path d="M21.6 25.2q0-1.5 1.1-.5l8.6 8.2q1.1 1-.5 1.2l-8.2.4q-1 .05-1-1Z" fill="#086b60"/>
+      <circle cx="51.6" cy="51.6" r="5.7" fill="#ffb545" stroke="#086b60" stroke-width="2.6"/>
+    </g>
+    <g font-family="Segoe UI, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif">
+      <text x="199" y="145" fill="#ffffff" font-size="86" font-weight="700" letter-spacing="4">稿迹</text>
+      <text x="399" y="144" fill="#b4f4df" font-size="76" font-weight="600" letter-spacing="-2">DocTrace</text>
+      <text x="76" y="233" fill="#f7fffa" font-size="43" font-weight="500" letter-spacing="4">找回旧稿，看清改动</text>
+    </g>
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M594 223h123q18 0 18-18v-82q0-18 18-18h128M1079 190h123q16 0 16 16v21q0 17 17 17h55" stroke="#9de6ce" stroke-width="2" stroke-dasharray="5 8"/>
+      <circle cx="594" cy="223" r="5" fill="#ffca6b"/>
+      <circle cx="735" cy="163" r="7" fill="#0d5c50" stroke="#bcf3dd" stroke-width="3"/>
+      <circle cx="1218" cy="217" r="6" fill="#ffce74" stroke="#15594d" stroke-width="3"/>
+    </g>
+    <g transform="translate(818 55) rotate(-15 80 96)">
+      <rect x="-3" y="9" width="160" height="194" rx="15" fill="#062b29" opacity=".25"/>
+      <rect width="160" height="194" rx="15" fill="#56bea6" stroke="#a5ecd9" stroke-width="2"/>
+      <path d="M22 28h76M22 56h99M22 76h99M22 96h92M22 116h76M22 154h98" fill="none" stroke="#bbf3df" stroke-opacity=".64" stroke-width="7" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(877 41) rotate(-3 80 103)">
+      <rect x="-4" y="9" width="166" height="206" rx="15" fill="#13463f" opacity=".28"/>
+      <rect width="166" height="206" rx="15" fill="#adead9" stroke="#e3fff5" stroke-width="2"/>
+      <path d="M24 29h75M24 61h103M24 81h86M24 101h110M24 121h104M24 141h113M24 161h78" stroke="#5eb69f" stroke-width="7" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(944 39) rotate(9 86 104)">
+      <path d="M11 11H126L166 51V209Q166 223 152 223H11Q-6 223-6 207V28Q-6 11 11 11" fill="#0d423c" opacity=".23"/>
+      <path d="M16 0H130L172 42V196Q172 212 156 212H16Q0 212 0 196V16Q0 0 16 0" fill="url(#ink)"/>
+      <path d="M130 0V29Q130 42 143 42H172" fill="#9ddfca"/>
+      <path d="M27 33h61" stroke="#136e61" stroke-width="11" stroke-linecap="round"/>
+      <path d="M26 62h118M26 80h91M26 164h116M26 182h68" stroke="#b1d6cc" stroke-width="7" stroke-linecap="round"/>
+      <rect x="19" y="96" width="111" height="23" rx="5" fill="#ffdbce"/>
+      <rect x="19" y="124" width="132" height="23" rx="5" fill="#adecd1"/>
+      <path d="M27 107h10m12 0h68" stroke="#be6046" stroke-width="4" stroke-linecap="round"/>
+      <path d="M27 135h10m-5-5v10m17-5h87" stroke="#04785b" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(1103 208)">
+      <circle r="56" cy="5" fill="#093e37" opacity=".35"/>
+      <circle r="53" fill="url(#gold)" stroke="#fff0c3" stroke-width="3"/>
+      <path d="M-28-10A30 30 0 1 1-26 15M-29-27v18h18M1-17V1l13 9" fill="none" stroke="#124941" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+    </g>
+    <path d="M1177 47v30m-15-15h30M787 55v16m-8-8h16" stroke="#ffda8a" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="1202" cy="93" r="4" fill="#b7f5dc"/>
+  </g>
+</svg>
