@@ -1,0 +1,27 @@
+dialog.version-menu {
+  position:fixed; inset:auto; margin:0; padding:7px; width:196px;
+  max-width:calc(100vw - 44px); max-height:calc(100vh - 44px); overflow:auto;
+  box-sizing:border-box; border:1px solid #c8d9d3; border-radius:13px;
+  color:#173532; background:#fff; box-shadow:0 8px 28px #102f2826,0 2px 6px #1438320b;
+  font:14px/1.45 "Segoe UI","Microsoft YaHei UI",sans-serif;
+}
+dialog.version-menu::backdrop { background:transparent; }
+dialog.version-menu.vm-edit { width:294px; padding:12px; }
+.version-menu .vm-head { display:flex; align-items:center; gap:8px; color:#566f69; font-size:12px; padding:3px 3px 7px 6px; }
+.version-menu .vm-head strong { color:#086b60; padding:2px 7px; font-size:13px; background:#e5f5ef; border-radius:5px; }
+.version-menu button { font:inherit; display:block; min-height:0; height:auto; box-shadow:none; border:none; background:#fff; border-radius:7px; cursor:pointer; color:#183c36; }
+.version-menu .vm-close { margin-left:auto; font-size:18px; line-height:22px; width:24px; padding:0; color:#637873; }
+.version-menu .vm-action { width:100%; padding:8px 11px; text-align:left; }
+.version-menu .vm-mark::after { content:'›'; color:#557d74; font-size:18px; line-height:18px; float:right; }
+.version-menu button:hover:enabled, .version-menu button:focus-visible { background:#e9f6f1; color:#056456; }
+.version-menu button:focus-visible,.version-menu input:focus { outline:2px solid #248c78; outline-offset:-1px; }
+.version-menu hr { border:0; height:1px; background:#e6edea; margin:4px 7px; }
+.version-menu .vm-choices { display:flex; flex-wrap:wrap; gap:6px; padding:4px 0 12px; }
+.version-menu .vm-choices button { font-size:13px; padding:6px 10px; border:1px solid #d4e3dd; white-space:normal; overflow-wrap:anywhere; }
+.version-menu .vm-choices button[aria-pressed=true] { color:#055b50; background:#dff4ea; border-color:#5ca992; }
+.version-menu .vm-choices button[aria-pressed=true]::before { content:'✓ '; }
+.version-menu .vm-custom { display:flex; gap:7px; padding-top:11px; border-top:1px solid #e4eeea; }
+.version-menu .vm-custom input { min-width:0; width:auto; flex:1; border:1px solid #c7d7d1; border-radius:7px; padding:6px 9px; font:inherit; background:#fafdfc; color:#183c36; }
+.version-menu .vm-custom button { flex:none; padding:6px 11px; font-size:13px; background:#066d60; color:white; }
+.version-menu .vm-custom button:disabled { opacity:.55; cursor:default; }
+.version-menu .vm-note { color:#5b726d; font-size:12px; padding:9px 1px 0; }

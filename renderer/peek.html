@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' app:; img-src 'self' app: data:; style-src 'self' 'unsafe-inline'; script-src 'self' app:; connect-src 'none'; object-src 'none'" />
+  <title>稿迹 · 版本历史</title>
+</head>
+<body>
+  <main>
+    <header>
+      <img src="./trace.svg" width="26" height="26" alt="" />
+      <strong>版本历史</strong>
+      <small id="source">本机历史</small>
+      <button id="refresh" type="button" class="icon" title="重新识别 WPS / Office 当前文档" aria-label="刷新">
+        <svg viewBox="0 0 24 24"><path d="M20 10a8.2 8.2 0 1 0-.9 6M20 4v6h-6"/></svg>
+      </button>
+      <button id="open-main" type="button" class="icon" title="在稿迹主窗口中打开" aria-label="打开主窗口">
+        <svg viewBox="0 0 24 24"><path d="M14 5h5v5M19 5l-9 9M10 6H6a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-4"/></svg>
+      </button>
+      <button id="hide" type="button" class="icon" title="收起浮窗 · Esc" aria-label="收起">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18L18 6"/></svg>
+      </button>
+    </header>
+
+    <div id="loading">正在识别当前文档…</div>
+
+    <section id="find" hidden>
+      <div class="searchbar">
+        <input type="search" id="query" placeholder="搜索文件、路径、标记或备注" aria-label="搜索文件、路径、标记或备注" />
+        <button id="pick" type="button" title="按原文件路径查找版本历史">选择文件</button>
+      </div>
+      <p id="why"></p>
+      <div class="between">
+        <b id="recent">历史文件</b>
+        <button id="multi" type="button" class="link" aria-pressed="false">只看多版</button>
+      </div>
+      <div id="results"></div>
+      <div class="bottom">
+        <span id="shortcut-hint" class="muted">Ctrl + Alt + H 随时呼出</span>
+        <button id="main-link" type="button" class="link">打开稿迹主窗口 →</button>
+      </div>
+    </section>
+
+    <section id="hist" hidden>
+      <button id="document" type="button" title="切换其他已收录文件">
+        <span id="appicon">S</span>
+        <b id="name"></b>
+        <span class="down">⌄</span>
+      </button>
+      <div id="where"></div>
+      <button type="button" id="possible-move" class="link" hidden>这份文件改过名吗？点此核对 ›</button>
+      <div id="rows"></div>
+
+      <label for="note-input" id="note-context" hidden></label>
+      <form id="note-form" hidden>
+        <input id="note-input" type="text" maxLength="80" placeholder="例如，已发监理" aria-label="版本备注" />
+        <button type="submit" class="mini primary">保存</button>
+        <button id="note-cancel" type="button" class="mini">取消</button>
+      </form>
+
+      <div class="between toolstrip">
+        <button id="expand" type="button" class="link"></button>
+        <div class="mini-actions">
+          <button id="switch" type="button" class="link quiet">切换文件</button>
+          <span class="sep">·</span>
+          <button id="more-btn" type="button" class="link" aria-haspopup="dialog">更多操作</button>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="diff" type="button">对比差异</button>
+        <button id="view" type="button" class="primary">预览旧版</button>
+      </div>
+      <div id="tip"></div>
+    </section>
+
+    <div id="toast" hidden role="alert"></div>
+  </main>
+  <script type="module" src="./src/peek.ts"></script>
+</body>
+</html>

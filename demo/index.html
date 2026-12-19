@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>一个文件名，回看每一稿 · 稿迹交互演示</title>
+<style>
+:root{--bg:#f4f5f1;--ink:#132f35;--muted:#506970;--rule:#d9e1dc;--ac:#006759;--pale:#e6f3ed;--paper:#fff;--blue:#335ca2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main,nav{width:min(1080px,93vw);margin:auto}
+nav,.row,.between,.switcher,.stamp{display:flex;align-items:center;gap:10px}
+nav,.between{justify-content:space-between}
+nav{padding:22px 0 16px;border-bottom:1px solid var(--rule);color:var(--muted);font-size:13px}
+.logo{display:flex;gap:10px;align-items:center;font-weight:700;color:var(--ink);font-size:16px}
+h1,h2,h3,p{margin:0} h1{font-size:clamp(26px,4vw,40px);letter-spacing:-.04em;line-height:1.3;margin-bottom:10px}h1 b{color:var(--ac)}
+h2{font-size:21px;line-height:1.4}h3{font-size:16px}
+p{color:var(--muted)}a{color:var(--ac);text-underline-offset:4px}
+.hero{padding:28px 0 23px;display:flex;justify-content:space-between;align-items:flex-end;gap:15px;flex-wrap:wrap}
+.hero p{font-size:16px}
+button,input{font:inherit;color:inherit} button{cursor:pointer;border:1px solid #cdd8d2;border-radius:8px;background:white;padding:8px 14px;font-size:14px;font-weight:600;line-height:1.5;transition:background .15s}
+button:hover:not(:disabled){background:#eff7f4;border-color:var(--ac)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #c4882f;outline-offset:2px}
+button.main{background:var(--ac);color:white;border-color:var(--ac)}button.main:hover:not(:disabled){background:#004d41}
+.switcher{background:#e3e9e5;border-radius:10px;padding:4px;gap:3px}
+.switcher button{font-size:14px;padding:6px 16px;border-radius:7px;border-color:transparent;background:transparent;color:var(--muted);white-space:nowrap}
+.switcher [aria-pressed=true]{background:white;color:var(--ink);box-shadow:0 1px 4px #193f3820}
+.mock{border:1px solid #ccdad5;border-radius:17px;background:white;box-shadow:0 8px 32px #113b2a09;overflow:hidden}
+.bar{padding:16px 22px;background:#15383e;color:#fff;flex-wrap:wrap}
+.bar strong{font-size:17px}.bar small{color:#b9d7d6;display:block;font-size:12px}
+.fileicon{color:white;background:#107c59;display:grid;place-items:center;font-weight:700;font-size:18px;width:34px;height:40px;clip-path:polygon(0 0, 70% 0, 100% 25%, 100% 100%,0 100%);border-radius:4px}
+.bar button{background:#e2fae8;color:#144937;border-color:transparent;white-space:nowrap}.bar button:hover:not(:disabled){background:#fff}
+.layout{display:grid;grid-template-columns:295px minmax(0,1fr)}
+aside{border-right:1px solid var(--rule);padding:20px;background:#fbfcfa}
+small,.sub{font-size:13px;color:var(--muted)}
+aside .sub{margin:5px 0 12px}
+input[type=range]{accent-color:var(--ac);width:100%;cursor:pointer;margin:8px 0;height:20px}
+.jump{background:white;display:flex;align-items:center;border:1px solid var(--rule);border-radius:7px;overflow:hidden;padding:4px 8px;gap:5px}
+#ver{width:64px;border:0;padding:1px 3px;font-weight:650;color:var(--ac)}
+#history{height:264px;overflow-y:auto;position:relative;margin:14px -7px 0 -6px;padding:0 6px 0 0;scrollbar-width:thin;scrollbar-color:#b7c9c0 transparent}
+.hist{display:grid;grid-template-columns:17px 50px 1fr;gap:6px;align-items:center;width:100%;padding:10px 9px;text-align:left;position:relative;background:none;border:1px solid transparent}
+.hist:before{content:"";display:block;width:8px;height:8px;border-radius:50%;background:#b4c7c0;margin-left:2px}
+.hist:not(:last-child):after{position:absolute;content:"";left:14px;height:32px;top:calc(50% + 6px);width:1px;background:#d9e2de}
+.hist[aria-current=true]{background:#e0f1e9;color:#005e4e;border-color:#c4e5d6}
+.hist[aria-current=true]:before{background:var(--ac);box-shadow:0 0 0 3px #bddecd}
+.hist small{text-align:right;font-weight:400}
+article{padding:22px 26px;min-width:0}
+.controls button{padding:4px 11px;font-size:13px}
+#preview{margin:15px 0 14px;border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+.sheet{width:100%;text-align:right;border-collapse:collapse;table-layout:fixed;font-size:14px}
+.sheet td,.sheet th{padding:9px 10px;border:1px solid #e1e8e3;border-width:0 1px 1px 0;white-space:nowrap}
+.sheet tr:last-child td,.sheet tr:last-child th{border-bottom:0}
+.sheet :is(td,th):last-child{border-right:0}
+.sheet tr:first-child th,.sheet tr th:first-child{background:#f1f5f2;color:#57716a;font-weight:400;font-size:12px;padding:4px 6px}
+.sheet th:first-child{width:34px}
+.sheet th:nth-child(2){width:24%}
+.sheet th:nth-child(5){width:26%}
+.sheet tr :nth-child(2){text-align:left}
+.sheet tr:nth-child(2){background:#fbfcfa;font-weight:600}
+.sheet tr:last-child{font-weight:650}
+.changed{background:#fff3cd;color:#765715;font-weight:650}
+.paper{padding:24px 28px;min-height:210px;font-family:"SimSun",serif;font-size:17px;line-height:1.95}
+.paper h3{text-align:center;font-size:21px;margin-bottom:10px}
+.paper p{color:#263f46;text-indent:2em}mark{background:#fff1c3;color:#765715}
+.delta{background:#f3f7f4;color:#2e5851;border-radius:8px;padding:10px 14px;font-size:14px;min-height:48px}
+.actions{margin-top:18px;flex-wrap:wrap}.actions .sub{flex:1 1 200px}
+.bottom{padding:12px 22px;background:#f0f6f2;border-top:1px solid var(--rule);color:#335c52;font-size:14px}
+.link{border:0;color:var(--ac);padding:5px 7px;background:transparent;white-space:nowrap}
+.intro{margin:28px 0 15px}.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin:16px 0 24px}
+.steps div{padding:13px 3px;border-top:2px solid #a2c9b7}.steps b{color:var(--ac);margin-right:8px}.steps p{font-size:14px;margin-top:5px}
+details{background:white;border:1px solid var(--rule);border-radius:11px;margin:10px 0}
+summary{cursor:pointer;font-size:16px;font-weight:650;padding:15px 20px}
+.copy{padding:0 20px 17px}
+.copy p{margin:6px 0 11px}.copy b{color:var(--ink)}.copy li{margin-bottom:10px}
+.findings{border-collapse:collapse;width:100%;font-size:14px;margin:10px 0 16px}
+.findings td,.findings th{padding:10px 12px;text-align:left;border-bottom:1px solid var(--rule);vertical-align:top}
+.findings th{background:#edf4ef}
+.findings td:first-child{width:24%;font-weight:600}
+footer{padding:20px 0 35px}dialog{border:none;border-radius:16px;max-width:min(440px,90vw);padding:24px;color:var(--ink)}dialog::backdrop{background:#0f283866}dialog p{margin:16px 0}dialog .row{justify-content:flex-end;flex-wrap:wrap}
+@media(max-width:780px){
+.layout{display:flex;flex-direction:column}aside{border-right:0;border-bottom:1px solid var(--rule);padding:13px 16px 9px}
+#history{display:flex;overflow-x:auto;height:auto;gap:5px;margin:0;padding:0 0 5px}
+.hist{display:block;width:auto;flex:0 0 auto;padding:5px 12px}.hist:before,.hist:not(:last-child):after,.hist small{display:none}
+aside .sub{margin:2px 0}.hero{padding:21px 0 15px}.hero p{font-size:14px}.bar{padding:13px 15px}.bar strong{font-size:15px}.bar button{padding:7px 10px}
+article{padding:17px 15px}.steps{grid-template-columns:1fr;gap:3px}
+.sheet{font-size:13px}.sheet td,.sheet th{padding:7px 5px}.sheet th:first-child{width:23px}.sheet th:nth-child(5){width:27%}
+.controls button{padding:4px 7px}nav{padding:14px 0}.logo{font-size:14px}
+.sub,small{font-size:12px}.paper{padding:16px}.bottom{padding:10px 14px}
+.copy{padding:0 12px 12px}.findings td,.findings th{padding:8px 5px}.findings td:first-child{width:28%}
+h2{font-size:18px}.actions{margin-top:13px}.actions .sub{flex-basis:100%}
+}
+@media(max-width:400px){.bar button{font-size:13px}.fileicon{width:27px;height:33px}.sheet{font-size:12px}.logo{gap:6px}.bar{gap:6px}.bar strong{font-size:14px}.sheet td{padding:8px 3px}.row{gap:6px}}
+@media print{body{background:#fff}.mock,details{break-inside:avoid}nav{padding:3px}button,.switcher{display:none}.bar{background:white;color:var(--ink)}.bar small{color:var(--muted)}.hero{padding:12px 0}}
+@media(min-width:781px){
+ #history{height:266px}
+ .hist{height:38px;padding:6px 9px}
+ .hist:not(:last-child):after{height:26px}
+}
+@media(max-width:780px){
+ #history{gap:0}
+ .hist{flex-basis:20%;padding:5px 0;text-align:center}
+}
+</style>
+<body><nav><span class="logo"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#006759"/><g fill="none" stroke="#f9fffc" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 15a8.5 8.5 0 1 1 2.2 7M8 10v5h5M16 11v5l3.5 2.5"/></g></svg>稿迹 <span style="font-weight:400;color:#55736c">/ 同名文件回溯</span></span><span>离线演示</span></nav>
+<main>
+<div class="hero"><div><h1>一个文件名，<b>回看 100 版</b></h1>
+<p>选择一个版本查看差异，再模拟从旧版继续。这里只显示虚构内容。</p></div>
+<div class="switcher" aria-label="示例文档"><button id="excel" aria-pressed="true">Excel 表格</button><button id="word" aria-pressed="false">Word 文档</button></div></div>
+<section class="mock" aria-label="模拟操作">
+<div class="bar between"><div class="row"><span class="fileicon" id="icon">X</span><div><strong id="file"></strong><small id="count"></small></div></div><button id="save" title="模拟一次改动并保存">模拟修改并保存</button></div>
+<div class="layout">
+<aside><div class="between"><h3>版本历史</h3><label class="jump">V <input type="number" id="ver" min="1" max="100" value="37" aria-label="跳转到第几版"></label></div>
+<div class="sub">拖动滑块，或直接输入版本号</div>
+<input type="range" min="1" max="100" value="37" id="slide" aria-label="回看版本"><div id="history" aria-label="历史列表"></div></aside>
+<article><div class="between"><div><h2 id="view"></h2><small id="when"></small></div><div class="controls row"><button id="back">上一版</button><button id="next">下一版</button></div></div>
+<div id="preview"></div>
+<div class="delta" id="delta"></div>
+<div class="between actions"><span class="sub" id="hint"></span><div class="row"><button id="latest">回到最新</button><button id="use" class="main">从这版继续</button></div></div></article>
+</div>
+<div class="between bottom"><span id="msg" aria-live="polite">交互演示使用虚构数据。试着从 V37 继续，V100 仍然保留。</span><button class="link" id="reset">重置演示</button></div>
+</section>
+<footer><small>仅使用虚构数据，所有操作都在内存中模拟。刷新后恢复初始状态，不读取或改写本机文档。</small></footer>
+</main>
+<dialog id="confirm"><h2 id="question"></h2><p id="explain"></p><div class="row"><button id="cancel">取消</button><button class="main" id="ok">确认模拟回退</button></div></dialog>
+<script>
+const $=id=>document.getElementById(id)
+const kinds=['excel','word']
+const price=n=>n.toLocaleString('zh-CN')
+const description=v=>'示例工程第 '+v+' 区段'
+const vals=v=>[80+v,16+Math.floor(v/8)]
+const sum=v=>vals(v)[0]*120+vals(v)[1]*50
+const date=i=>{
+  let d=new Date(Date.UTC(2026,11,8,8,20)+Math.floor((i-1)/10)*86400000+((i-1)%10)*3000000)
+  return (d.getUTCMonth()+1)+'月'+d.getUTCDate()+'日 '+d.toISOString().slice(11,16)
+}
+const fresh=()=>({v:37,log:Array.from({length:100},(_,i)=>({content:i+1,at:date(i+1)}))})
+let data={excel:fresh(),word:fresh()},kind='excel'
+const info=() =>data[kind]
+const say=s=>$('msg').textContent=s
+function paintList(){
+ let {log}=info()
+ $('history').innerHTML=log.map((row,i)=>'<button class="hist" data-n="'+(i+1)+'" aria-label="查看第'+(i+1)+'版，'+row.at+'"><b>V'+(i+1)+'</b><small>'+row.at+'</small></button>').reverse().join('')
+}
+function paintDoc(v,now){
+ if(kind==='excel'){
+  let [a,b]=vals(v),[x,y]=vals(now)
+  const c=(value,changed)=>'<td'+(changed?' class="changed"':'')+'>'+value+'</td>'
+  $('preview').innerHTML='<table class="sheet" aria-label="工程量清单示例"><tr><th></th><th>A</th><th>B</th><th>C</th><th>D</th></tr>'+
+  '<tr><th>1</th><td>项目</td><td>数量</td><td>单价</td><td>金额</td></tr>'+
+  '<tr><th>2</th><td>铺装</td>'+c(a,a!==x)+'<td>120</td>'+c(price(a*120),a!==x)+'</tr>'+
+  '<tr><th>3</th><td>收边</td>'+c(b,b!==y)+'<td>50</td>'+c(price(b*50),b!==y)+'</tr>'+
+  '<tr><th>4</th><td>合计</td><td></td><td></td>'+c(price(sum(v)),sum(v)!==sum(now))+'</tr></table>'
+  const diff=sum(now)-sum(v)
+  $('delta').textContent=diff===0?'与当前稿金额一致，合计 '+price(sum(v))+' 元。':'这版合计 '+price(sum(v))+' 元，比当前稿'+(diff>0?'少 ':'多 ')+price(Math.abs(diff))+' 元。黄色为差异。'
+ }else{
+  const tag=(str,when)=>when?'<mark>'+str+'</mark>':str
+  $('preview').innerHTML='<div class="paper"><h3>现场工作联系单</h3><p>请对'+tag(description(v),v!==now)+'进行现场复核，确认铺装范围和收边位置。</p><p>本次拟铺装 '+tag(vals(v)[0]+' 平方米',v!==now)+'，工程量以现场共同确认为准。</p></div>'
+  $('delta').textContent=v===now?'这一版的正文与当前稿一致。':'当前稿为第 '+now+' 区段，拟铺装 '+vals(now)[0]+' 平方米。黄色为这版不同的文字。'
+ }
+}
+function render(list=false){
+ const {v,log}=info(),n=log.length,row=log[v-1],ex=kind==='excel'
+ if(list)paintList()
+ for(let key of kinds)$(key).setAttribute('aria-pressed',String(kind===key))
+ $('file').textContent=ex?'工程量清单.xlsx':'现场工作联系单.docx'
+ $('count').textContent='演示样稿  ·  1 份文件  ·  '+n+' 版'
+ $('icon').textContent=ex?'X':'W'
+ $('icon').style.background=ex?'#107c59':'#3465b3'
+ for(let key of ['slide','ver']){$(key).max=n;$(key).value=v}
+ $('view').textContent=(v===n?'当前稿 V':'预览 V')+v
+ $('when').textContent=row.at+(row.from?' · 来自 V'+row.from:'')
+ $('back').disabled=v===1
+ $('next').disabled=$('latest').disabled=v===n
+ $('use').disabled=v===n||row.content===log[n-1].content
+ $('hint').textContent=v===n?'当前为最新一版。':'只读预览中，工作稿保持 V'+n+'。'
+ paintDoc(row.content,log[n-1].content)
+ const box=$('history'),el=box.querySelector('[data-n="'+v+'"]')
+ box.querySelector('[aria-current=true]')?.removeAttribute('aria-current')
+ el.setAttribute('aria-current','true')
+ if(box.scrollHeight>box.clientHeight+1)box.scrollTop=el.offsetTop-(box.clientHeight-el.offsetHeight)/2
+ else box.scrollLeft=el.offsetLeft-(box.clientWidth-el.offsetWidth)/2
+}
+function choose(v){
+ const s=info()
+ s.v=Math.max(1,Math.min(s.log.length,Math.round(Number(v))||1))
+ render()
+ say('虚构样稿 · 选择历史版本只会切换预览，不会改动工作稿。')
+}
+for(let k of kinds)$(k).onclick=()=>{kind=k;render(true);say('已切换演示文档。两份样稿各自保留独立历史。')}
+$('slide').oninput=e=>choose(e.target.value)
+$('ver').onchange=e=>choose(e.target.value)
+$('ver').onkeydown=e=>{if(e.key==='Enter')e.target.blur()}
+$('ver').onfocus=e=>e.target.select()
+$('history').onclick=e=>{const btn=e.target.closest('[data-n]');if(btn)choose(btn.dataset.n)}
+$('back').onclick=()=>choose(info().v-1)
+$('next').onclick=()=>choose(info().v+1)
+$('latest').onclick=()=>choose(info().log.length)
+$('reset').onclick=()=>{data={excel:fresh(),word:fresh()};render(true);say('示例已重置。试着从 V37 继续，V100 仍然保留。')}
+function append(content,from){
+ const s=info(),n=s.log.length
+ s.log.push({content,from,at:'演示操作 '+(n-99)})
+ s.v=n+1;render(true)
+ say('模拟完成。'+(from?'已将 V'+from+' 的内容作为 V'+s.v+'。':'修改已记为 V'+s.v+'。')+'文件名不变，V1 至 V'+n+' 都还在。')
+}
+$('save').onclick=()=>append(info().log.length+1)
+$('use').onclick=()=>{
+ const {v,log}=info()
+ $('question').textContent='从 V'+v+' 继续编辑？'
+ $('explain').textContent='演示将沿用文件名，以 V'+v+' 的内容生成 V'+(log.length+1)+'。原来的 V'+log.length+' 仍可回看。此页面仅作模拟，不操作真实文件。'
+ $('confirm').showModal()
+}
+$('cancel').onclick=()=>$('confirm').close()
+$('ok').onclick=()=>{const {v,log}=info();$('confirm').close();append(log[v-1].content,v)}
+window.addEventListener('resize',()=>render())
+render(true)
+</script></body></html>

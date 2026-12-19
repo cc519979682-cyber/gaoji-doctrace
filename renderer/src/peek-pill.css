@@ -1,0 +1,69 @@
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: transparent;
+  overflow: hidden;
+  user-select: none;
+  font: 13px/1.2 "Segoe UI", "Microsoft YaHei UI", sans-serif;
+}
+body {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 7px 9px;
+}
+#dock {
+  display: inline-flex;
+  align-items: stretch;
+  height: 36px;
+  max-width: 252px;
+  padding: 2px 7px 2px 2px;
+  border: 1px solid rgba(8,107,96,.43);
+  border-radius: 999px;
+  background: #fbfffd;
+  box-shadow: 0 3px 10px rgba(10,48,43,.2), 0 1px 3px rgba(10,48,43,.10);
+  color: #104b42;
+}
+button {
+  font: inherit;
+  font-weight: 600;
+  background: none;
+  color: inherit;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+button:focus-visible { outline: 2px solid #149768; outline-offset: -2px; }
+#save { padding: 0 11px; background: #086b60; color: white; gap: 5px; }
+#save:hover { background: #07564e; }
+#save:active { background: #043f39; }
+#save:disabled { cursor: progress; }
+#pill { padding: 0 9px; min-width: 0; }
+#save[hidden] + #pill { padding-left: 6px; }
+#pill:hover, #dismiss:hover { background: #e3f3ee; }
+#label { overflow: hidden; text-overflow: ellipsis; }
+#pill img { flex-shrink: 0; border-radius: 5px; }
+#dismiss { align-self: center; width: 18px; height: 18px; color: #6b817c; flex-shrink: 0; }
+#dismiss:hover { color: #086b60; }
+svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+#check, .saved #disk, .saving #disk { display: none; }
+.saved #check { display: block; stroke-width: 2.7; }
+.saved #save { background: #047755; }
+.editing #save { background: #994319; font-size: 12px; }
+.editing #save svg { display: none; }
+.saving #save svg { border-radius: 50%; border: 2px solid #ffffff66; border-top-color: white; animation: spin .75s linear infinite; }
+@keyframes spin { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .saving #save svg { animation: none; } }
+.pulse #pill { background: #d7f4e7; color: #00523d; }
+#dock.failed { color: #922d1b; border-color: #e2a28e; background: #fff4ef; }
+.failed #pill, .failed #save { display: none; }
+#error { font-size: 12px; padding: 0 7px; white-space: normal; text-align: center; }

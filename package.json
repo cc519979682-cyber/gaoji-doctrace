@@ -1,0 +1,88 @@
+{
+  "name": "doctrace",
+  "productName": "稿迹",
+  "version": "0.10.1",
+  "description": "Windows 本地文件版本记录、来稿核对与 WPS / Office 浮窗",
+  "main": "electron/main.cjs",
+  "private": true,
+  "scripts": {
+    "start": "npm run build && npm run icons && electron .",
+    "build": "npm run samples && npm run build:probe && vite build",
+    "build:probe": "node scripts/build-wps-probe.cjs",
+    "samples": "node scripts/make-examples.cjs",
+    "icons": "node scripts/make-trace-icon.cjs",
+    "typecheck": "tsc -p .",
+    "test": "npm run build:probe && node --test --test-concurrency=1 \"scripts/test-trace-*.cjs\"",
+    "pack:win": "npm run build && npm run icons && node node_modules/electron-builder/cli.js --win dir --x64 --publish never --config.electronDist=node_modules/electron/dist && node scripts/stamp-win.cjs",
+    "test:demo": "node scripts/test-demo.cjs"
+  },
+  "devDependencies": {
+    "@fontsource/noto-sans-sc": "^5.3.0",
+    "@fontsource/nunito": "^5.3.0",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.7.0",
+    "diff": "^7.0.0",
+    "docx": "^9.7.1",
+    "docx-preview": "^0.4.0",
+    "electron": "42.3.0",
+    "electron-builder": "^26.15.3",
+    "pdfjs-dist": "^4.10.38",
+    "pixelmatch": "^5.3.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "typescript": "^5.6.3",
+    "vite": "^6.4.3",
+    "lucide-react": "0.468.0",
+    "resedit": "1.7.2"
+  },
+  "dependencies": {
+    "@tesseract.js-data/chi_sim": "^1.0.0",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "tesseract.js": "^5.1.1",
+    "jszip": "^3.10.2",
+    "@xmldom/xmldom": "^0.8.15"
+  },
+  "engines": {
+    "node": ">=24.13.0 <25"
+  },
+  "build": {
+    "appId": "cn.doctrace.community.desktop",
+    "productName": "稿迹",
+    "directories": {
+      "output": "release/0.10.1"
+    },
+    "files": [
+      "dist/**",
+      "electron/**",
+      "!electron/wps-probe.cs",
+      "!electron/wps-save.cs",
+      "!electron/history-restore.cs",
+      "package.json",
+      "!node_modules/@tesseract.js-data/*/4.0.0/**",
+      "build/trace.png",
+      "LICENSE",
+      "THIRD_PARTY.md",
+      "PRIVACY.md"
+    ],
+    "asarUnpack": [
+      "node_modules/tesseract.js/**",
+      "node_modules/tesseract.js-core/**",
+      "node_modules/@tesseract.js-data/**",
+      "electron/wps-probe.exe",
+      "electron/wps-save.exe",
+      "electron/history-restore.exe"
+    ],
+    "copyright": "稿迹 · Based on DocDiff © 2026 DocDiff",
+    "win": {
+      "target": [
+        "dir"
+      ],
+      "icon": "build/trace.png",
+      "artifactName": "DocTrace-${version}.${ext}",
+      "signAndEditExecutable": false
+    },
+    "publish": null
+  },
+  "license": "MIT"
+}

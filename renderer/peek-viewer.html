@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' app:; img-src 'self' app: data:; style-src 'self' 'unsafe-inline'; script-src 'self' app:; connect-src 'none'; object-src 'none'" />
+  <title>稿迹 · 只读预览</title>
+</head>
+<body>
+  <header>
+    <div class="head-copy">
+      <span id="mode">本机只读预览</span>
+      <strong id="title">正在校验并读取历史版本…</strong>
+    </div>
+    <div class="head-actions">
+      <button id="restore" type="button" hidden>另存此版副本</button>
+      <button id="back" type="button" class="primary">返回浮窗</button>
+    </div>
+  </header>
+  <p id="detail">只读取本机历史库快照，原工作文件保持不变。</p>
+  <nav id="tabs"></nav>
+  <main id="grid"></main>
+  <div id="toast" hidden role="alert"></div>
+  <script type="module" src="./src/peek-viewer.ts"></script>
+</body>
+</html>

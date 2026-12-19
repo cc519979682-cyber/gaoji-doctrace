@@ -1,0 +1,117 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs/promises');
+const path=require('node:path');
+const crypto=require('node:crypto');
+const {startService}=require('../electron/trace-service.cjs');
+const md5=str=>crypto.createHash('md5').update(str).digest('hex');
+const ref=(type,id)=>({type,id});
+
+async function fixture(t){
+  const base=require('node:os').tmpdir();
+  const dir=await fs.mkdtemp(path.join(base,'checksum-'));
+  const vault=path.join(dir,'历史库'), p=path.join(dir,'来稿.xlsx');
+  const open=()=>startService(vault,()=>{},()=>{});
+  const ctx={dir,p,open,svc:open()};
+  t.after(async()=>{
+    await ctx.svc.close();
+    assert.equal(path.dirname(await fs.realpath(dir)),await fs.realpath(base));
+    assert.match(path.basename(dir),/^checksum-[a-z0-9]+$/i);
+    await fs.rm(dir,{recursive:true,force:true,maxRetries:3});
+  });
+  return ctx;
+}
+
+test('来稿与工作历史分开核对，重复提交同一文件时保存上次时间',async t=>{
+  const {svc,p,dir}=await fixture(t);
+  const {db,hashes:h}=svc, bytes='模拟 Excel 的查重';
+  await fs.writeFile(p,bytes);
+  const f=await db.read(p),receipt=await db.receive(f,true);
+  const mr=ref('mail',receipt.id);
+  const m=svc.list().mail[0];
+  assert.equal(m.md5,md5(bytes));
+  assert.equal(m.lastReceived,null);
+  assert.equal((await h.search({ref:mr})).hits.length,0,'当前记录不能匹配自己');
+  assert.equal((await h.search({path:p})).hits[0].samePath,true);
+  await db.receive(await db.read(p),true);
+  assert.equal(svc.list().mail.length,1);
+  assert.equal(svc.list().mail[0].lastReceived,m.saved);
+  await db.recheck(m.id);
+  assert.equal(svc.list().mail[0].lastReceived,m.saved);
+  const alias=path.join(dir,'同事转发的附件.任意后缀');
+  await fs.writeFile(alias,bytes);
+  const result=await h.search({path:alias});
+  assert.equal(result.hits[0].type,'mail');
+  assert.equal(result.hits[0].path,p);
+  assert.equal(result.hits[0].samePath,false);
+  assert.equal(result.md5,m.md5);
+  assert.equal(await h.locate(mr),p);
+  assert.equal(svc.list().docs.length,0);
+  assert.equal(svc.list().mail.length,1);
+  await fs.writeFile(p,'同名文件内容不同');
+  assert.equal((await h.search({path:p})).hits.length,0);
+  await assert.rejects(h.locate(mr),/已变/);
+  await fs.unlink(p);
+  await assert.rejects(h.locate(mr),/不可用/);
+  const pasted=await h.search({md5:' '+m.md5.toUpperCase()+' '});
+  assert.equal(pasted.hits[0].id,m.id);
+  assert.equal(pasted.sha,undefined);
+  assert.equal(svc.list().hashIndex.total,1);
+  const second=path.join(dir,'同事改名再发.xlsx');
+  await fs.writeFile(second,bytes);
+  const resent=await db.receive(await db.read(second));
+  assert.equal(resent.priorMail.id,m.id);
+  assert.equal(svc.list().mail[0].exactMailCount,1);
+  const check=await h.search({ref:ref('mail',resent.id)});
+  assert.equal(check.hits.length,1);
+  assert.equal(check.hits[0].id,m.id);
+  await assert.rejects(h.search({md5:'BAD'}));
+  await assert.rejects(h.search({path:db.snapshot(mr).path}));
+  await assert.rejects(h.locate({path:alias}));
+});
+
+test('原文件已改动时准确找到旧版并拒绝错误定位，已删除文件匹配后可另存',async t=>{
+  const {svc,p,dir}=await fixture(t);
+  const {db,hashes:h}=svc;
+  await fs.writeFile(p,'初版');
+  const first=db.record(await db.read(p));
+  await fs.writeFile(p,'修订');
+  const second=db.record(await db.read(p));
+  const vr=ref('version',first.id);
+  const later=ref('version',second.id);
+  const r=await h.search({md5:md5('初版')});
+  assert.equal(r.hits.length,1);
+  assert.equal(r.hits[0].seq,1);
+  assert.equal(r.hits[0].latestSeq,2);
+  assert.equal(r.hits[0].doc,first.doc);
+  assert.equal(db.versions(first.doc)[0].md5,md5('修订'));
+  assert.equal((await h.search({ref:vr})).hits.length,0);
+  assert.equal(await h.locate({...later,path:'随意路径'}),p);
+  await assert.rejects(h.locate(vr),/已变/);
+  await fs.unlink(p);
+  db.markMissing(p,dir,Date.now());
+  assert.ok((await h.search({md5:r.md5})).hits[0].deletedAt);
+  await assert.rejects(h.locate(vr),/删除/);
+  const out=path.join(dir,'留存副本.xlsx');
+  await db.restore(vr,out);
+  assert.equal(await fs.readFile(out,'utf8'),'初版');
+  assert.equal((await h.search({path:out})).hits[0].seq,1);
+  assert.equal(svc.list().docs.length,1);
+});
+
+test('启动在本机补齐旧摘要，未建索引也能立即通过文件命中，文件查询全程不增加库记录',async t=>{
+  const ctx=await fixture(t);
+  const {p,svc,open}=ctx;
+  await fs.writeFile(p,'测试数据');
+  svc.db.record(await svc.db.read(p));
+  svc.db.run('UPDATE objects SET md5=NULL');
+  await svc.close();
+  const reopened=ctx.svc=open();
+  const r=await reopened.hashes.search({path:p});
+  assert.equal(r.hits.length,1);
+  await reopened.hashes.ready;
+  assert.deepEqual(reopened.list().hashIndex,{total:1,pending:0,running:false});
+  assert.equal((await reopened.hashes.search({md5:r.md5})).hits.length,1);
+  assert.equal(reopened.list().mail.length,0);
+});

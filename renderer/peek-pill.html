@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' app:; img-src 'self' app: data:; style-src 'self' 'unsafe-inline'; script-src 'self' app:; connect-src 'none'; object-src 'none'" />
+  <title>稿迹悬浮入口</title>
+</head>
+<body>
+  <div id="dock">
+    <button id="save" type="button" hidden title="单击存一版，右键保存并写备注" aria-label="存一版，右键保存并写备注">
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+        <path id="disk" d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM8 3v6h8V3M7 21v-7h10v7" />
+        <path id="check" d="m4 12 5 5L20 6" />
+      </svg>
+      <span id="save-text" role="status">存一版</span>
+    </button>
+    <button id="pill" type="button" title="点击查看版本历史">
+      <img src="./trace.svg" width="19" height="19" alt="" />
+      <span id="label">历史 · 1 版</span>
+    </button>
+    <button id="error" type="button" hidden title="点击收起提示" role="alert"></button>
+    <button id="dismiss" type="button" title="本次隐藏（按 Ctrl+Alt+H 仍可呼出）" aria-label="本次隐藏">
+      <svg viewBox="0 0 16 16" width="12" height="12"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+    </button>
+  </div>
+  <script type="module" src="./src/peek-pill.ts"></script>
+</body>
+</html>

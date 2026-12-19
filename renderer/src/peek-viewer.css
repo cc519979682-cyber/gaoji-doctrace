@@ -1,0 +1,118 @@
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #f4f6f5;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  font: 14px/1.6 "Segoe UI", "Microsoft YaHei UI", sans-serif;
+  color: #192e2d;
+}
+[hidden] { display: none !important; }
+header {
+  background: #ffffff;
+  padding: 15px 22px;
+  border-bottom: 1px solid #e1e9e6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.head-copy { min-width: 0; }
+.head-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+strong { font-size: 18px; display: block; overflow-wrap: anywhere; }
+#mode { color: #086b60; font-size: 12px; font-weight: 600; }
+button {
+  background: #ffffff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  border: 1px solid #cfdbd7;
+  border-radius: 8px;
+  padding: 6px 13px;
+  white-space: nowrap;
+  cursor: pointer;
+  color: #1f453b;
+  transition: background 0.12s;
+}
+button:hover { background: #eff8f4; }
+button.primary {
+  background: #086b60;
+  border-color: #086b60;
+  color: #ffffff;
+}
+button.primary:hover { background: #06554c; }
+#detail {
+  color: #51635d;
+  font-size: 13px;
+  padding: 10px 22px;
+  margin: 0;
+  max-height: 14vh;
+  overflow: auto;
+}
+nav {
+  display: flex;
+  gap: 6px;
+  margin: 0 22px;
+  overflow-x: auto;
+  flex-shrink: 0;
+}
+nav button {
+  border-radius: 8px 8px 0 0;
+  border-bottom: none;
+}
+nav button[aria-pressed="true"] {
+  background: #086b60;
+  border-color: #086b60;
+  color: #ffffff;
+}
+main {
+  background: #ffffff;
+  border: 1px solid #d4e2dd;
+  border-radius: 0 8px 8px 8px;
+  overflow: auto;
+  flex: 1;
+  margin: 0 22px 20px;
+}
+table {
+  border-spacing: 0;
+  min-width: 100%;
+  text-align: left;
+}
+td, th {
+  white-space: pre-wrap;
+  min-width: 84px;
+  max-width: 560px;
+  padding: 8px 11px;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+  border-right: 1px solid #e2ebe7;
+  border-bottom: 1px solid #e2ebe7;
+}
+td:first-child, th:first-child {
+  min-width: 56px;
+  width: 5%;
+  color: #537069;
+}
+th {
+  position: sticky;
+  top: 0;
+  background: #ecf4f1;
+  color: #174437;
+  text-align: left;
+  z-index: 1;
+}
+tr:nth-child(even) { background: #fafbfb; }
+tr:hover { background: #fff9e8; }
+.empty { padding: 32px; color: #52645f; }
+#toast {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  background: #143d36;
+  color: #ffffff;
+  padding: 9px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
+}
